@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Added on Purpose 
+data/pdfs/
+*.pdf
+pgdata/
+node_modules/
+dist/
+build/
