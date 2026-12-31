@@ -1,0 +1,50 @@
+{
+  "model": "TfidfVectorizer(ngram_range=(1,2), sublinear_tf=True) + LogisticRegression(class_weight='balanced', alpha=0.5)",
+  "dataset": "intents.csv",
+  "total_valid_samples": 428,
+  "skipped_lines": [
+    {
+      "line": 422,
+      "reason": "missing comma/label: Lovely chatting; do give my regards to your family.v"
+    }
+  ],
+  "label_distribution": {
+    "chat": 109,
+    "question": 259,
+    "quiz": 60
+  },
+  "labels": [
+    "chat",
+    "question",
+    "quiz"
+  ],
+  "test_size": 86,
+  "train_size": 342,
+  "test_accuracy": 0.8605,
+  "cv_5fold_mean": 0.8411,
+  "cv_5fold_std": 0.027,
+  "cv_5fold_scores": [
+    0.8721,
+    0.8372,
+    0.8023,
+    0.8235,
+    0.8706
+  ],
+  "confusion_matrix": [
+    [
+      14,
+      8,
+      0
+    ],
+    [
+      2,
+      50,
+      0
+    ],
+    [
+      0,
+      2,
+      10
+    ]
+  ]
+}

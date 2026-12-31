@@ -231,3 +231,15 @@ node_modules/
 dist/
 build/
 notes/
+
+# ML model artifacts & database backups
+models/*.joblib
+backups/
+*.dump
+*.bak
+*.sql.gz
+
+# Keep zero-dependency offline web frontend tracked despite global dist/ rule
+!frontend/
+!frontend/dist/
+!frontend/dist/**
