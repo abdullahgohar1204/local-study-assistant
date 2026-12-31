@@ -2,7 +2,7 @@ from datetime import date
 from ollama import chat
 
 today = date.today().strftime("%A, %d %B %Y")
-messages = [{"role": "system", "content": f"You are a study assistant. Today is {today}."}]
+messages = [{"role": "system", "content": f"You are a study assistant. Today is {today}. Answer briefly and stick to the question."}]
 
 while True:
     question = input("\nAsk (or 'exit'): ")
@@ -16,3 +16,4 @@ while True:
         print(text, end="", flush=True)
         answer += text
     messages.append({"role": "assistant", "content": answer})
+
