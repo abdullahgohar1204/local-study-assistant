@@ -1,0 +1,180 @@
+what is a transaction,question
+explain acid properties,question
+how does cosine similarity work,question
+what is the difference between bfs and dfs,question
+summarize week 8 adbms slides,question
+where are b-tree indexes mentioned,question
+define deadlock in databases,question
+how does two-phase locking prevent conflicts,question
+what is a foreign key cascade,question
+explain tsvector full text search,question
+What caused the meeting to be delayed,question
+Who left their keys on the kitchen counter,question
+Where did you buy that jacket?,question
+When does the next train arrive at the station,question
+Why did the system shut down unexpectedly?,question
+Which route takes less time during rush hour,question
+Whose notebook is sitting on the front desk?,question
+Whom should I contact regarding the invoice,question
+How do you fix a leaking faucet without turning off the main valve?,question
+How long does it usually take to complete the registration,question
+Is the library open on public holidays?,question
+Are you planning to attend the workshop tomorrow,question
+Do you need any help carrying those boxes?,question
+Does this software run on older operating systems,question
+Did she finish reviewing the report before leaving?,question
+Have they announced the final results yet,question
+Had you ever visited that city before last year?,question
+Can I borrow your charger for a few minutes,question
+Could we reschedule our call to Friday afternoon?,question
+Should I submit the draft now or wait for feedback,question
+You locked the back door before we left, didn't you?,question
+The weather has been unusually warm this week, hasn't it,question
+He doesn't eat seafood, does he?,question
+They won't arrive before noon, will they,question
+Let's take a short break now, shall we?,question
+Would you prefer coffee or green tea,question
+Should we take the highway, or is the coastal road better?,question
+Is the presentation scheduled for Tuesday or Wednesday,question
+Do you want to eat in or order takeout tonight?,question
+Are you staying for the whole conference or just the morning session,question
+You're seriously leaving without saying goodbye?,question
+The store is already closed,question
+You finished the entire book in one evening?,question
+He actually forgot his own password,question
+We have to pay extra for parking?,question
+Could you tell me where the nearest pharmacy is,question
+Do you happen to know what time the movie starts?,question
+I was wondering if you have a spare pen.,question
+Would you mind explaining how this feature works,question
+Can you let me know whether the package has arrived?,question
+Ready to go?,question
+Anyone else,question
+Another cup?,question
+Heading home already,question
+All set for tomorrow?,question
+Didn't I mention that the deadline was moved up,question
+Aren't you supposed to be on vacation this week?,question
+You spent *how much* on a pair of shoes,question
+Isn't that the same movie we watched last weekend?,question
+Why wouldn't you double-check the address before shipping,question
+quiz me on searching,quiz
+give me 5 mcqs on adbms,quiz
+test my knowledge of transactions,quiz
+generate a practice quiz on bfs and dfs,quiz
+ask me a few questions about indexing,quiz
+start a short quiz on normalization,quiz
+make a mock exam for this course,quiz
+quiz me on concurrency control,quiz
+can you test me on sql joins,quiz
+create a quick revision quiz,quiz
+Quiz me on the material we just covered.,quiz
+Give me five multiple-choice questions on this chapter.,quiz
+Test my knowledge right now!,quiz
+Run a quick 10-question assessment for me.,quiz
+ask me some hard questions to see if i actually learned this,quiz
+Put together a practice test before tomorrow's exam.,quiz
+Throw a few pop questions my way.,quiz
+quizz me on the last section plzz,quiz
+Generate a short trivia round on general science.,quiz
+Hit me with the first question.,quiz
+Could you make a short quiz for me?,quiz
+Would you mind testing me on these definitions?,quiz
+Can we do a quick practice run?,quiz
+Are you able to put together some flashcards or a quiz?,quiz
+Do you think you could quiz me on yesterday's notes?,quiz
+Mind asking me a few questions to check my memory?,quiz
+Shall we start the review test now?,quiz
+Is it possible to get a 5-question checkup?,quiz
+can u test me on the basics real quick?,quiz
+Could I try a couple of practice problems?,quiz
+I want to test myself on this topic.,quiz
+I'm ready for a practice exam.,quiz
+i feel like doing a quick quiz to check myself,quiz
+I need to see how well I actually remember this.,quiz
+Let's check my understanding with a few questions.,quiz
+I'd like to attempt a mock test tonight.,quiz
+Trying to get a quick self-check in before bed.,quiz
+wanna see if i can pass a quick test on this,quiz
+I think it's time for a knowledge check.,quiz
+Ready to be tested whenever you are!,quiz
+Check if I actually know these concepts.,quiz
+See how much of this stuck in my head.,quiz
+Ask me things until I get one wrong.,quiz
+Put me on the spot with a few random prompts.,quiz
+let's see if i really know my stuff or not,quiz
+Give me a couple of tricky scenarios to solve.,quiz
+Make me prove I understand how this works!,quiz
+Challenge me on the harder parts of the reading.,quiz
+gimme some practice prompts to answer,quiz
+Let's do a quick round of Q&A where you ask and I answer.,quiz
+Pop quiz time?,quiz
+Quick review round!,quiz
+Ready for Q1...,quiz
+test me pls,quiz
+Trivia—let's go.,quiz
+5 mcqs, medium difficulty?,quiz
+Mock exam? Now.,quiz
+flashcard drill real quick!,quiz
+knowledge check time,quiz
+Next question, please!,quiz
+hello there,chat
+hi,chat
+good morning,chat
+hey study assistant,chat
+thanks for the help,chat
+that makes sense now,chat
+who are you,chat
+can you help me study today,chat
+see you later,chat
+bye,chat
+Hello! How has your day been going so far?,chat
+Hey there, got a quick second to talk?,chat
+Good morning—hope you're having a smooth start to the week.,chat
+hi, are u free to chat for a bit,chat
+What's up? Haven't heard from you in a while!,chat
+Yo, just checking in... how's everything?,chat
+Greetings! I hope this finds you well.,chat
+hey!! long time no talk, how r u,chat
+Got a minute? I wanted to catch up briefly.,chat
+Sup, anything new happening on your end?,chat
+Just dropping by to see what you're up to.,chat
+You awake?,chat
+Thought of you earlier today!,chat
+finally have a free moment to message u,chat
+Still at your desk, or heading out soon?,chat
+Ready to pick up where we left off?,chat
+Tell me something interesting that happened today.,chat
+busy right now? no rush if so,chat
+Hope your afternoon isn't too chaotic.,chat
+Mind if I bother you for a quick conversation?,chat
+Oh, really? Tell me more about that!,chat
+That makes complete sense—thanks for explaining.,chat
+wait seriously?? how did that even happen,chat
+Fair enough, I see where you're coming from.,chat
+Anyway, shifting gears for a second...,chat
+Glad to hear things are going well on your side.,chat
+huh, i never thought about it like that before,chat
+Go on, I'm listening.,chat
+By the way, did you end up finishing that project?,chat
+Right, I totally get what you mean!,chat
+Not much, just taking it easy today.,chat
+same old same old, nothing crazy,chat
+Yeah, definitely!,chat
+Haha, no way.,chat
+sounds good to me!,chat
+I hear you—been one of those weeks.,chat
+oh nice, congrats on that!,chat
+Fair point.,chat
+True, I hadn't noticed until you brought it up.,chat
+Oh well, it is what it is...,chat
+Alright, I'm going to head out now—talk soon!,chat
+Thanks for the chat, really appreciate it.,chat
+gotta run, catch u later!,chat
+Have a great rest of your evening!,chat
+Okay, I'll let you get back to what you were doing.,chat
+Speak tomorrow, take care.,chat
+bye for now, have a good one,chat
+Heading to bed—goodnight!,chat
+We'll pick this up another time, alright?,chat
+Signing off for today. See ya!,chat

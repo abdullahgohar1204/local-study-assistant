@@ -20,9 +20,9 @@ vector = embed(
 with psycopg.connect("dbname=study_assistant") as conn:
     rows = conn.execute(
         """SELECT d.file_name, c.page_number, c.content
-           FROM chunks c JOIN documents d USING (document_id)
-           ORDER BY c.embedding <=> %s::vector
-           LIMIT 3""",
+            FROM chunks c JOIN documents d USING (document_id)
+            ORDER BY c.embedding <=> %s::vector
+            LIMIT 5""",
         (str(list(vector)),),  # Cast Python list to pgvector text format for %s::vector
     ).fetchall()
 
@@ -32,9 +32,8 @@ context = "\n\n".join(content for _, _, content in rows)
 # Constrain the model to answer strictly from the retrieved notes
 messages = [
     {
-        "role": "system",
-        "content": "Answer briefly using only the notes given. If they don't contain the answer, say you don't know.",
-    },
+        "role": "system", 
+        "content": "Answer briefly using only the notes given. Do not guess or assume. If the notes don't contain the answer, reply exactly: I don't have information about this in your notes."},
     {"role": "user", "content": f"Notes:\n{context}\n\nQuestion: {question}"},
 ]
 
