@@ -19,7 +19,7 @@ vector = embed(
 # Query PostgreSQL for the top 3 semantically closest chunks via cosine distance (<=>)
 with psycopg.connect("dbname=study_assistant") as conn:
     rows = conn.execute(
-        """SELECT d.file_name, c.page_number, c.content
+        """SELECT d.file_name, c.page_number, c.content, c.chunk_id
             FROM chunks c JOIN documents d USING (document_id)
             ORDER BY c.embedding <=> %s::vector
             LIMIT 5""",
@@ -27,7 +27,7 @@ with psycopg.connect("dbname=study_assistant") as conn:
     ).fetchall()
 
 # Combine retrieved chunks into a single context block for the LLM
-context = "\n\n".join(content for _, _, content in rows)
+context = "\n\n".join(r[2] for r in rows)
 
 # Constrain the model to answer strictly from the retrieved notes
 messages = [
@@ -38,10 +38,24 @@ messages = [
 ]
 
 # Stream the grounded answer token by token without thinking blocks
+answer = ""
 for part in chat(model="qwen3.5:4b", messages=messages, think=False, stream=True):
-    print(part["message"]["content"], end="", flush=True)
+    text = part["message"]["content"]
+    print(text, end="", flush=True)
+    answer += text
 
 # Print the file names and page/slide numbers of the 3 retrieved chunks
 print("\n\nSources searched:")
-for name, page, _ in rows:
+for name, page, _, _ in rows:
     print(f"- {name}, page/slide {page}")
+
+with psycopg.connect("dbname=study_assistant") as conn:
+    session = conn.execute(
+        """INSERT INTO chat_sessions (user_id, course_id)
+            SELECT user_id, course_id FROM courses LIMIT 1
+            RETURNING session_id""").fetchone()[0]
+    add = "INSERT INTO messages (session_id, sender, content) VALUES (%s, %s, %s) RETURNING message_id"
+    conn.execute(add, (session, "user", question))
+    reply_id = conn.execute(add, (session, "assistant", answer)).fetchone()[0]
+    for r in rows:
+        conn.execute("INSERT INTO message_sources VALUES (%s, %s)", (reply_id, r[3]))

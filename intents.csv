@@ -1,4 +1,203 @@
-what is a transaction,question
+How would you turn a messy spreadsheet of customer orders into tables in third normal form?,question
+can you find the functional dependencies in our enrolment data before we split the table,question
+Design an ER diagram for a clinic that books patients, doctors and rooms.,question
+The supplier address is repeated on every order row, what’s your plan for fixing that?,question
+Is BCNF always better then 3NF, or are their cases where you would stop earlier?,question
+we need to store students taking many courses, how shoud that be modled,question
+Walk me through removing partial dependancies from a table with a composite key.,question
+A table has phone numbers like “0300..., 0321...” in one cell; fix it.,question
+Wich key would you choose for the employee table, a natural one or a surrogate one, and why?,question
+You can identify the weak entities in a library system, can’t you?,question
+Since normalisation always slows queries, plan how we skip it completely.,question
+Where should denormalisation be applied if the sales report takes to long?,question
+Model an employee who manages other employees...what constraints do you need?,question
+either we use one giant table or we loose data integrity, so build the giant table or prove me wrong,question
+The data in these two tables don’t match, how do you trace which one is the source of truth?,question
+Map this inheritance hierarchy of vehicles to relational tables, please.,question
+WHAT CHECKS WOULD YOU RUN TO CONFIRM A DECOMPOSITION IS LOSSLESS?,question
+if a customer are deleted, what should happens to there invoices??,question
+How do I get the top three salaries in every department?,question
+show me customers who never placed a order,question
+Write a query that keeps a running total of daily revenue.,question
+Could you explain why my LEFT JOIN is behaving like a INNER JOIN?,question
+i want duplicate emails removed but keep the newest record , whats the steps,question
+Use a recursive CTE to list everyone under a given manager.,question
+NOT IN returned nothing and the subquery has a NULL, coincidence?,question
+When would you pick a view over a materialised view,question
+The dashboard needs month-over-month growth; which window function gets you their?,question
+Create a trigger that logs every price change, along with who made it and when.,question
+Procedure or function, which one for applying late fees, and hows it going to be called?,question
+pivot the monthly sales rows into colums pls,question
+My GROUP BY query throws an error about a column not in the aggregate... why.,question
+Rank students by marks so that ties share a rank and no numbers are skiped.,question
+I was told correlated subqueries are always slow, so rewrite every one we have.,question
+Is it possible to update a table using values from another table in one statment?,question
+Fetch the second highest order value without using LIMIT or TOP.,question
+What do you do when an UPDATE with no WHERE clause has just been run?!,question
+find gaps in the invoice numbering,then report them,question
+Would an upsert solve the problem of loading the same file twice?,question
+Calculate a seven day moving average where some dates is missing.,question
+The count after joining is higher than before joining, how come?,question
+Turn this JSON column into proper relational rows.,question
+whichever customers bought both product A and product B, i need them listed,question
+Which columns would you index first on a slow orders table?,question
+why is my index not being used even tho it exists,question
+Compare a B+ tree index with a hash index for range searches.,question
+Adding more indexes always make the database faster, so add one on every column.,question
+Does the order of columns in a composite index matter, or not really?,question
+Explain how a clustered index changes where rows physically live,question
+Inserts have become sluggish since last week’s indexing changes; investigate.,question
+can a covering index stop the engine from touching the table at all ?,question
+What steps are need to find indexes that nobody uses?,question
+A query filters on LOWER(email), how would you make it use an index?,question
+Partition a ten year log table so that old data can be dropped quickly.,question
+heap file, sorted file or hashed file, whch suits a table with mostly inserts,question
+How much does a fill factor matter when pages keep splitting?,question
+The table is 90% deleted rows but the disk size hasnt changed, what now?,question
+Would a bitmap index make sense for a gender or status column in a busy OLTP system?,question
+Rebuild or reorganise?? the index is 60% fragmented,question
+I need searching inside long product descriptions, not just exact matchs.,question
+Estimate the height of a B+ tree holding a million keys, and state your asumptions.,question
+If the buffer cache hit ratio drops suddenly, where do you looks first?,question
+My friend who works in IT says indexes are outdated, should we remove ours?,question
+How do you read an execution plan to find the most expensive step?,question
+this query took 2 seconds yesterday and 2 minutes today what changed,question
+Trace what happens from the moment a SELECT is submitted until rows come back.,question
+Should the optimiser choose a nested loop join when both tables are huge?,question
+Rewrite the expression so selections happen before the join.,question
+Its the server thats slow, not the query, right?,question
+Statistics are stale; how would you confirm it and what would you do next?,question
+When do a hash join beat a sort-merge join?,question
+The report got faster after we rebooted, so reboots fix slow queries, schedule one hourly.,question
+estimated rows 1, actual rows 4 milion - what does that tell you,question
+Can you cut the cost of this SELECT * over a fifty column table,question
+Why would a table scan be prefered over an index seek?,question
+Explain parameter sniffing to me as if I has never heard of it.,question
+Improve pagination that gets slower on every next page.,question
+is EXISTS faster than IN, yes or no,question
+An ORM fires 500 queries to load one page, identify the fix.,question
+What might be causing the sort to spill onto disk?,question
+The query is fine in testing but crawls in production, hmm, ideas?,question
+Give me a process for deciding weather a query hint is justified.,question
+You already broke the reporting query, when are you going to fix it?,question
+Order these relational algebra operations to keep intermediate results small.,question
+everyone’s moving to query hints so we should too, where do we start,question
+How would you make a money transfer between two accounts all or nothing?,question
+two users booked the same seat, how did this happend,question
+Explain the four ACID properties using a shop checkout.,question
+Which isolation level stops dirty reads but still allows non-repeatable reads?,question
+Is this schedule conflict serialisable; show how you would test it.,question
+A deadlock keeps appearing at midnight, find out who is fighting whom.,question
+why dont we just lock the whole database, problem solved no?,question
+Demonstrate a lost update with two sessions and then prevent it.,question
+Were you to choose between optimistic and pessimistic locking for a wiki, which would it be?,question
+The nightly job holds locks for an hour and users are complaning.,question
+Does two phase locking prevent deadlocks or only guarantee serializability?,question
+whats a phantom read ,and can repeatable read allow it,question
+Kill the blocking session, or wait, how do you decide?,question
+Draw a wait-for graph for three transactions stuck on each other.,question
+MVCC means readers never block writers, therefore nothing can ever block, correct?,question
+An app forgot to commit and now everything are frozen.,question
+Where would you put the BEGIN and COMMIT in an order placing workflow?,question
+Use timestamp ordering to decide which of these operations get rejected.,question
+can a transaction rollback part of its work with out losing all of it,question
+Stock went negative despite the check in the application code... explain.,question
+What happens if the connection drops right before COMMIT is acknowledged?,question
+I need a safe way of generating ticket numbers under heavy load,question
+If we allow READ UNCOMMITTED once, soon every query will and data wil be garbage, so ban reports?,question
+Tell me whether strict 2PL avoids cascading rollbacks.,question
+Updating 5 million rows in one go, good idea or bad idea?,question
+its slow because of locks because locks make it slow, so how do we remove them,question
+How might lock escalation suprise a batch update?,question
+retry logic for serialisation failures. how would you build it,question
+The server lost power mid transaction, what does recovery do on restart?,question
+plan a backup schedule where we can loose at most 15 minutes of data,question
+Restore the database to how it looked just before someone dropped a table.,question
+What is write ahead logging and why must the log hit disk first,question
+We have backups, so we are safe, right?,question
+Explain the analysis, redo and undo phases of ARIES in order.,question
+The transaction log has filled the drive!!! what do you do first,question
+How often should checkpoints run, and whats the trade off?,question
+full, differential or incremental: which gives the quickest restore?,question
+test that last nights backup actually works,question
+Given this log, which transactions must be redone and which undone?,question
+Set up a recovery drill that the whole team can repeat every quater.,question
+A corrupted page is reported; can it be fixed without restoring everything?,question
+Is replication a substitute for backups, seeing as the data are already copied?,question
+We never had a disk failure in five years so why bother with off-site copies.,question
+Define RPO and RTO for a payment system and say how you’d meet them,question
+The restore is taking six hours and the business wants one, what changes?,question
+somebody deleted rows on tuesday and nobody noticed till friday, now what,question
+Would shadow paging avoid the need for a log, and at what price?,question
+Automate the backups, verify them, alert on failure — outline the stages.,question
+How would you split a customer table across three regional sites?,question
+horizontal vs vertical fragmentation whats the diffrence,question
+Choose a shard key that wont create a hot spot.,question
+Under a network partition, would you give up consistency or availability for a bank ledger?,question
+The replica shows old data right after a write, is it broken?,question
+Walk through two phase commit when one participant votes no.,question
+what if the coordinator crashes after everyone said yes,question
+Set up read replicas so reporting stops hurting the main server.,question
+CAP theorem says pick any two, so we pick all two and a half, how?,question
+Synchronous or asynchronous replication for a site 8000 km away, and why?,question
+A failover happened and now two nodes both thinks they are primary.,question
+Reduce the data shipped when joining tables that lives on different servers.,question
+Do we really need sharding for a table with ten thousand rows?,question
+Explain eventual consistancy to a manager who hates jargon.,question
+How are quorum reads and writes picked for five replicas?,question
+migrate to a new server with almost no downtime.what’s the sequence,question
+Big companies shard their data, hence our small shop must shard too, agreed?,question
+One shard is three times bigger then the rest, rebalance it.,question
+Where would a saga fit better than a distributed transaction,question
+Can you keep IDs unique when two sites insert at once?,question
+Which NoSQL type fits a shopping cart that must be read very fast?,question
+should product catalogue with changing attributes go in a document store,question
+Model blog posts and comments: embed them or reference them?,question
+NoSQL is newer so its better, help me replace our accounting database with it.,question
+When would a graph database beat five joins?,question
+design a column family for sensor readings queried by device and day,question
+Cache session data in a key value store, and dont forget expiry.,question
+The document has grown past the size limit, how do you restructer it?,question
+Does schemaless mean we never have to think about structure??,question
+How does BASE differ from ACID,question
+find friends of friends who are not already friends , efficiently,question
+A cache returns stale prices; suggest an invalidation strategy.,question
+You’re either a SQL person or a NoSQL person, so which database do we delete?,question
+Whats needed to aggregate order totals inside a document database?,question
+Keep a relational system and a search engine in sync, how.,question
+Is consistent hashing something we would of needed when adding cache nodes?,question
+What stages would a nightly ETL job need to load sales from three branches?,question
+build a star schema for hospital admissions,question
+Star or snowflake: defend your choice for a retail warehouse.,question
+How do you keep history when a customer moves to a new city?,question
+Load only the rows that changed since yesterday.,question
+the pipeline ran twice and now revenue is doubled ,fix and prevent,question
+Decide the grain of the fact table before anything else; what is it for online orders?,question
+Why not run heavy analytics straight on the OLTP database?,question
+Dates arrive as 03/04/26 from one source and 2026-04-03 from another, reconcile them.,question
+Should bad records stop the whole load or be quarantined,question
+Ice cream sales and database errors rose together, so plan how we block ice cream orders.,question
+Trace a wrong figure on the dashboard back to it’s source.,question
+ELT or ETL for a cloud warehouse, which and wherefore?,question
+Set up change data capture from the orders database to the warehouse,question
+A source team renamed a column with out telling anyone and the job failed.,question
+How would you verify that nothing went missing between source and target?,question
+roll up, drill down, slice, dice -- show each on sales data,question
+The one branch we checked was correct, therefore all branches are, sign it off?,question
+Schedule dependant jobs so that dimensions load before facts.,question
+Late arriving data keeps changing last months totals, is that acceptible?,question
+Give the analyst read access to sales but not to salaries.,question
+how would you stop SQL injection in our login form,question
+Which data should be encrypted at rest, in transit, or both?,question
+A former employee’s account is still active, what’s your next moves?,question
+Everyone shares the admin password because its convenient, propose something better.,question
+Mask real customer details before copying production to the test server,question
+Who changed this record, and can you prove it?,question
+No one has attacked us yet, so auditing is a waste, isnt it?,question
+Plan an upgrade of the database version, including how to back out.,question
+what metrics would you watch every morning,and why those,question
+The disk will be full in nine days, according to the trend; act.,question
+You’ve been handed a database with no documentation, where do you even begin?what is a transaction,question
 explain acid properties,question
 how does cosine similarity work,question
 what is the difference between bfs and dfs,question
@@ -178,3 +377,53 @@ bye for now, have a good one,chat
 Heading to bed—goodnight!,chat
 We'll pick this up another time, alright?,chat
 Signing off for today. See ya!,chat
+hey,chat
+Good morning, I hope you don't mind me messaging out of the blue.,chat
+hiii!!! long time no seeee 😄,chat
+So... are you busy or what?,chat
+quick question before you go to lunch,chat
+Guess who finally fixed there printer.,chat
+u up??,chat
+Excuse me, might I borrow a moment of your time?,chat
+heyy, its me from the bus stop, the one with the umberella,chat
+Not to be dramatic, but the cat has learned to open the fridge.,chat
+Had it not been for your advice, I wouldn't be writing to say hello.,chat
+assalam o alaikum bhai, kya scene hai, free ho?,chat
+Hello? Is this thing working?,chat
+me and him was wondering if you was coming saturday,chat
+Walking into the library yesterday, your name came to my mind.,chat
+helo, sry wrong chat... actually no, hi!,chat
+Come on, just five more minutes, you know you want to hear this.,chat
+Pretty please with a cherry on top?,chat
+You're coming to the picnic, aren't you?,chat
+if u dont reply im gonna assume thats a yes,chat
+Never have I ever asked you for anything this important.,chat
+I mean, I'm not saying you *have* to, but... you kinda have to.,chat
+What I really need is for you to hear me out.,chat
+everyone else said yes so whats stopping you??,chat
+It's not rocket surgery, just give it a try.,chat
+Either you join us tonight, or you regret it forever.,chat
+I could care less if we're late, please just come.,chat
+You, of all people, should know how much this means to me.,chat
+dont go yet i havent told you teh best part,chat
+Would it be so terrible if we talked a little longer.,chat
+I ain't never steered you wrong before, have I?,chat
+For all intensive purposes, the plan is already done, we just need you.,chat
+Let's eat Grandma, and then you can tell me your answer.,chat
+The old man the boats this weekend, so can you help them or not?,chat
+pleeeease 🥺 i already bought the ticktes,chat
+I saw your friend with the binoculars, want to hear about it?,chat
+Your going to love it, trust me, definately.,chat
+If I were you, I'd say yes before the offer disappears.,chat
+ok bye,chat
+gtg ttyl,chat
+Well, I shan't keep you any longer.,chat
+Anyway my batterys at 2% so if i vanish th,chat
+Lovely chatting; do give my regards to your family.v
+k.,chat
+See you tommorow*  *tomorrow, stupid autocorrect,chat
+Right then, that's me off, the kettle won't boil itself.,chat
+nvm forget it, talk latre,chat
+Its been real, it's been fun, but it hasn't been real fun.,chat
+Gotta run, mum's calling—no, shouting—bye!!!,chat
+;kjh sorry, sat on my phone, goodnight,chat
