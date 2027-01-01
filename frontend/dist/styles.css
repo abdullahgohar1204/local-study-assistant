@@ -420,6 +420,67 @@ select:focus, input:focus, textarea:focus {
   align-self: flex-start;
   background: var(--panel);
   width: min(820px, 100%);
+  white-space: normal;
+}
+
+.msg.assistant .msg-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg.assistant .msg-content p {
+  margin: 0;
+}
+
+.msg.assistant .msg-content ul,
+.msg.assistant .msg-content ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.msg.assistant .msg-content li {
+  line-height: 1.5;
+}
+
+.msg.assistant .msg-content strong {
+  color: #f8fafc;
+}
+
+.msg.assistant .msg-content .md-h {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: #f8fafc;
+}
+
+.msg.assistant .msg-content .md-pre {
+  margin: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+
+.msg.assistant .msg-content .md-pre code {
+  background: transparent;
+  padding: 0;
+  color: #e2e8f0;
+}
+
+.msg.assistant .msg-content .md-hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
+.math-inline {
+  font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+  color: #dbeafe;
+  padding: 0 1px;
 }
 
 .msg-meta {

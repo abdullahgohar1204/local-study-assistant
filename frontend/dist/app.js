@@ -145,6 +145,169 @@ function wireQuizButtons(container) {
   });
 }
 
+function formatLatex(expr) {
+  let s = expr.trim();
+  s = s
+    .replaceAll("\\cdot", " · ")
+    .replaceAll("\\times", " × ")
+    .replaceAll("\\leq", " ≤ ")
+    .replaceAll("\\le", " ≤ ")
+    .replaceAll("\\geq", " ≥ ")
+    .replaceAll("\\ge", " ≥ ")
+    .replaceAll("\\neq", " ≠ ")
+    .replaceAll("\\ne", " ≠ ")
+    .replaceAll("\\ll", " ≪ ")
+    .replaceAll("\\gg", " ≫ ")
+    .replaceAll("\\approx", " ≈ ")
+    .replaceAll("\\infty", "∞")
+    .replaceAll("\\rightarrow", " → ")
+    .replaceAll("\\to", " → ")
+    .replaceAll("\\leftarrow", " ← ")
+    .replaceAll("\\leftrightarrow", " ↔ ")
+    .replaceAll("\\pm", "±")
+    .replaceAll("\\alpha", "α")
+    .replaceAll("\\beta", "β")
+    .replaceAll("\\theta", "θ")
+    .replaceAll("\\Theta", "Θ")
+    .replaceAll("\\Omega", "Ω")
+    .replaceAll("\\log", "log")
+    .replaceAll("\\min", "min")
+    .replaceAll("\\max", "max")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\mathrm\{([^}]*)\}/g, "$1")
+    .replace(/\\mathbf\{([^}]*)\}/g, "<strong>$1</strong>")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>")
+    .replace(/\^([A-Za-z0-9+\-]+)/g, "<sup>$1</sup>")
+    .replace(/_\{([^}]+)\}/g, "<sub>$1</sub>")
+    .replace(/_([A-Za-z0-9+\-]+)/g, "<sub>$1</sub>")
+    .replace(/\s+/g, " ")
+    .trim();
+  return `<span class="math-inline">${s}</span>`;
+}
+
+function formatInline(text) {
+  const stash = [];
+  const keep = (html) => {
+    const key = `\u0000${stash.length}\u0000`;
+    stash.push(html);
+    return key;
+  };
+
+  // Preserve inline code before touching bold/italic/math
+  let s = text.replace(/`([^`\n]+)`/g, (_, code) => keep(`<code>${code}</code>`));
+
+  // Display/inline LaTeX math (skip plain currency like "$10 and $20")
+  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => keep(formatLatex(m)));
+  s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => keep(formatLatex(m)));
+  s = s.replace(/\\\((.+?)\\\)/g, (_, m) => keep(formatLatex(m)));
+  s = s.replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (full, m) => {
+    if (/^\d+(?:[.,]\d+)?(?:\s+(?:and|or|to)\s+\d+(?:[.,]\d+)?)?$/i.test(m.trim())) {
+      return full;
+    }
+    return keep(formatLatex(m));
+  });
+
+  // Bold / italic markdown
+  s = s.replace(/\*\*\*([^*\n]+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/__([^_\n]+?)__/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[\s(])\*([^*\n]+?)\*(?=$|[\s.,;:!?)])/g, "$1<em>$2</em>");
+
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)]);
+}
+
+function renderMarkdown(raw) {
+  if (!raw) return "";
+  const escaped = esc(raw).replace(/\r\n/g, "\n");
+  const blocks = [];
+  const withStashedCode = escaped.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code) => {
+    const idx = blocks.length;
+    blocks.push(`<pre class="md-pre"><code>${code.replace(/\n$/, "")}</code></pre>`);
+    return `\n\u0001BLOCK${idx}\u0001\n`;
+  });
+
+  const lines = withStashedCode.split("\n");
+  const out = [];
+  let listType = null;
+  let para = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push(`<p>${para.map(formatInline).join("<br />")}</p>`);
+    para = [];
+  };
+  const closeList = () => {
+    if (!listType) return;
+    out.push(`</${listType}>`);
+    listType = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushPara();
+      closeList();
+      continue;
+    }
+
+    const blockMatch = line.match(/^\u0001BLOCK(\d+)\u0001$/);
+    if (blockMatch) {
+      flushPara();
+      closeList();
+      out.push(blocks[Number(blockMatch[1])]);
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,})$/.test(line)) {
+      flushPara();
+      closeList();
+      out.push('<hr class="md-hr" />');
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushPara();
+      closeList();
+      out.push(`<h4 class="md-h">${formatInline(headingMatch[2])}</h4>`);
+      continue;
+    }
+
+    const ulMatch = line.match(/^[*\-•]\s+(.+)$/);
+    if (ulMatch) {
+      flushPara();
+      if (listType !== "ul") {
+        closeList();
+        out.push("<ul>");
+        listType = "ul";
+      }
+      out.push(`<li>${formatInline(ulMatch[1])}</li>`);
+      continue;
+    }
+
+    const olMatch = line.match(/^\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      flushPara();
+      if (listType !== "ol") {
+        closeList();
+        out.push("<ol>");
+        listType = "ol";
+      }
+      out.push(`<li>${formatInline(olMatch[1])}</li>`);
+      continue;
+    }
+
+    closeList();
+    para.push(line);
+  }
+
+  flushPara();
+  closeList();
+  return out.join("");
+}
+
 function appendMessage(role, content, meta = {}) {
   clearWelcome();
   const container = document.getElementById("chat-messages");
@@ -176,7 +339,7 @@ function appendMessage(role, content, meta = {}) {
 
     el.innerHTML = `
       <div class="msg-meta">${badges.join("")}</div>
-      <div class="msg-content">${esc(content)}</div>
+      <div class="msg-content">${renderMarkdown(content)}</div>
       <div class="msg-extra">${extraHtml}</div>`;
     wireQuizButtons(el);
   }
@@ -291,12 +454,15 @@ async function handleChatSubmit(event) {
           extraEl.innerHTML = renderSourcesHtml(payload.sources);
         } else if (payload.type === "token") {
           fullText += payload.text;
-          contentEl.textContent = fullText;
+          contentEl.innerHTML = renderMarkdown(fullText);
           container.scrollTop = container.scrollHeight;
         } else if (payload.type === "error") {
           contentEl.textContent = `Error: ${payload.detail}`;
         } else if (payload.type === "done") {
           if (payload.session_id) state.sessionId = payload.session_id;
+          if (fullText) {
+            contentEl.innerHTML = renderMarkdown(fullText);
+          }
           if (payload.refused) {
             metaEl.insertAdjacentHTML("beforeend", `<span class="badge refused">out of scope</span>`);
             extraEl.innerHTML = "";

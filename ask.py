@@ -15,6 +15,8 @@ from db import connect
 
 SYSTEM_PROMPT = (
     "Answer briefly using only the notes given. Do not guess or assume. "
+    "Use clean plain text or simple bullet points; do not use LaTeX $ math symbols "
+    "(write O(b^s) or s instead of $O(b^s)$ or $s$). "
     "If the notes don't contain the answer, reply exactly: "
     "I don't have information about this in your notes."
 )
