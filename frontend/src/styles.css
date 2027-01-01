@@ -187,16 +187,19 @@ code {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .sessions-section {
   min-height: 0;
+  flex-shrink: 0;
 }
 
 .sidebar-footer {
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .section-label-row {
@@ -251,48 +254,102 @@ code {
   gap: 4px;
   max-height: 180px;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 4px;
+}
+
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  padding-right: 4px;
+  transition: all 0.14s ease;
+}
+
+.session-row:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.session-row.active {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: var(--primary-border);
 }
 
 .session-item {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 9px;
-  padding: 7px 9px;
+  padding: 7px 6px 7px 9px;
   color: var(--muted);
   cursor: pointer;
   text-align: left;
   font-family: inherit;
   font-size: 12.5px;
-  transition: all 0.14s ease;
+  transition: color 0.14s ease;
 }
 
-.session-item:hover,
+.session-row:hover .session-item,
 .session-item.active {
-  background: var(--surface);
-  border-color: var(--border);
   color: var(--text);
 }
 
-.session-item.active {
-  border-color: var(--primary-border);
-  background: rgba(99, 102, 241, 0.12);
+.item-delete-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: all 0.14s ease;
 }
 
-.session-id {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--teal);
-  flex-shrink: 0;
+.session-row:hover .item-delete-btn,
+.doc-item:hover .item-delete-btn,
+.item-delete-btn:focus-visible {
+  opacity: 1;
+}
+
+.item-delete-btn:hover:not(:disabled) {
+  color: var(--rose);
+  background: rgba(251, 113, 133, 0.14);
+}
+
+.item-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.spinner.xs {
+  width: 11px;
+  height: 11px;
+  border-width: 1.8px;
 }
 
 .session-text {
+  width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.session-time {
+  font-size: 10.5px;
+  color: var(--muted);
+  opacity: 0.78;
+  line-height: 1.2;
 }
 
 .upload-trigger-btn {
@@ -356,19 +413,21 @@ code {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 200px;
+  max-height: 175px;
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 4px;
 }
 
 .doc-item {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  align-items: center;
+  gap: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 8px 6px 8px 9px;
+  min-height: 52px;
+  flex-shrink: 0;
   transition: border-color 0.14s ease;
 }
 
@@ -386,7 +445,6 @@ code {
   padding: 3px 6px;
   border-radius: 6px;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .doc-type-pill.pdf {
@@ -402,6 +460,7 @@ code {
 }
 
 .doc-info {
+  flex: 1;
   min-width: 0;
 }
 
@@ -409,7 +468,9 @@ code {
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.3;
 }
 

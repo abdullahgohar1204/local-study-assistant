@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiJson } from "./lib/api";
-import { resolveReloadedMessageMeta } from "./lib/metaCache";
+import { pruneMessageMeta, resolveReloadedMessageMeta } from "./lib/metaCache";
 import Sidebar from "./components/Sidebar";
 import ChatTab from "./components/ChatTab";
 import QuizzesTab from "./components/QuizzesTab";
@@ -20,6 +20,8 @@ export default function App() {
   const [sessionError, setSessionError] = useState("");
 
   const [requestedQuizId, setRequestedQuizId] = useState(null);
+  const [deletingSessionId, setDeletingSessionId] = useState(null);
+  const [deletingDocId, setDeletingDocId] = useState(null);
 
   const loadSidebarData = useCallback(async () => {
     setLoadingSidebar(true);
@@ -66,7 +68,7 @@ export default function App() {
         setMessages(hydrated);
         loadSidebarData();
       } catch (err) {
-        setSessionError(`Failed to load session #${sid}: ${err.message}`);
+        setSessionError(`Failed to load chat session: ${err.message}`);
       } finally {
         setLoadingSession(false);
       }
@@ -80,6 +82,58 @@ export default function App() {
     setMessages([]);
     setSessionError("");
   };
+
+  const handleDeleteSession = useCallback(
+    async (session) => {
+      const ok = window.confirm(
+        `Delete chat session "${session.first_prompt}" and all of its messages?`
+      );
+      if (!ok) return;
+
+      setDeletingSessionId(session.session_id);
+      setSidebarError("");
+      try {
+        const res = await apiJson(`/api/sessions/${session.session_id}`, {
+          method: "DELETE",
+        });
+        pruneMessageMeta(res.message_ids || []);
+        if (sessionId === session.session_id) {
+          setSessionId(null);
+          setMessages([]);
+          setSessionError("");
+        }
+        await loadSidebarData();
+      } catch (err) {
+        setSidebarError(`Failed to delete chat session "${session.first_prompt}": ${err.message}`);
+      } finally {
+        setDeletingSessionId(null);
+      }
+    },
+    [loadSidebarData, sessionId]
+  );
+
+  const handleDeleteDocument = useCallback(
+    async (doc) => {
+      const ok = window.confirm(
+        `Delete "${doc.file_name}" (${doc.chunk_count} chunks) from the database and notes/?`
+      );
+      if (!ok) return;
+
+      setDeletingDocId(doc.document_id);
+      setSidebarError("");
+      try {
+        await apiJson(`/api/documents/${doc.document_id}`, {
+          method: "DELETE",
+        });
+        await loadSidebarData();
+      } catch (err) {
+        setSidebarError(`Failed to delete "${doc.file_name}": ${err.message}`);
+      } finally {
+        setDeletingDocId(null);
+      }
+    },
+    [loadSidebarData]
+  );
 
   const handleOpenQuizFromChat = (quizId) => {
     setRequestedQuizId(quizId);
@@ -100,6 +154,10 @@ export default function App() {
         onRetrySidebar={loadSidebarData}
         onNewChat={handleNewChat}
         onOpenSession={openSession}
+        onDeleteSession={handleDeleteSession}
+        deletingSessionId={deletingSessionId}
+        onDeleteDocument={handleDeleteDocument}
+        deletingDocId={deletingDocId}
         onUploadComplete={loadSidebarData}
       />
 

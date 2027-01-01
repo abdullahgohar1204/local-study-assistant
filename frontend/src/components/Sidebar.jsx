@@ -7,9 +7,22 @@ import {
   IconFile,
   IconPlus,
   IconQuiz,
+  IconTrash,
   IconUpload,
 } from "./Icons";
 import { ErrorBanner, LoadingState } from "./Feedback";
+
+function formatSessionTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export default function Sidebar({
   activeTab,
@@ -23,6 +36,10 @@ export default function Sidebar({
   onRetrySidebar,
   onNewChat,
   onOpenSession,
+  onDeleteSession,
+  deletingSessionId,
+  onDeleteDocument,
+  deletingDocId,
   onUploadComplete,
 }) {
   const fileInputRef = useRef(null);
@@ -148,16 +165,36 @@ export default function Sidebar({
             <LoadingState label="Loading sessions..." />
           ) : sessions.length ? (
             sessions.map((s) => (
-              <button
+              <div
                 key={s.session_id}
-                type="button"
-                className={`session-item ${s.session_id === activeSessionId ? "active" : ""}`}
-                onClick={() => onOpenSession(s.session_id)}
-                title={s.first_prompt}
+                className={`session-row ${s.session_id === activeSessionId ? "active" : ""}`}
               >
-                <span className="session-id">#{s.session_id}</span>
-                <span className="session-text">{s.first_prompt}</span>
-              </button>
+                <button
+                  type="button"
+                  className={`session-item ${s.session_id === activeSessionId ? "active" : ""}`}
+                  onClick={() => onOpenSession(s.session_id)}
+                  title={s.first_prompt}
+                >
+                  <span className="session-text">{s.first_prompt}</span>
+                  {s.started_at && (
+                    <span className="session-time">{formatSessionTime(s.started_at)}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="item-delete-btn"
+                  disabled={deletingSessionId === s.session_id}
+                  onClick={() => onDeleteSession(s)}
+                  aria-label={`Delete chat session: ${s.first_prompt}`}
+                  title="Delete chat session"
+                >
+                  {deletingSessionId === s.session_id ? (
+                    <span className="spinner xs" aria-hidden="true" />
+                  ) : (
+                    <IconTrash size={13} />
+                  )}
+                </button>
+              </div>
             ))
           ) : (
             <p className="muted small-pad">No saved sessions yet.</p>
@@ -223,6 +260,20 @@ export default function Sidebar({
                     {d.chunk_count} chunks • {d.total_pages} pages/slides
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="item-delete-btn"
+                  disabled={deletingDocId === d.document_id}
+                  onClick={() => onDeleteDocument(d)}
+                  aria-label={`Delete document ${d.file_name}`}
+                  title={`Delete ${d.file_name}`}
+                >
+                  {deletingDocId === d.document_id ? (
+                    <span className="spinner xs" aria-hidden="true" />
+                  ) : (
+                    <IconTrash size={13} />
+                  )}
+                </button>
               </div>
             ))
           ) : (

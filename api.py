@@ -127,6 +127,59 @@ def get_documents():
     ]
 
 
+@app.delete("/api/documents/{document_id}")
+def delete_document(document_id: int):
+    """Transactionally delete a document, its chunks, dependent citations, and its file inside notes/."""
+    with connect() as conn:
+        with conn.transaction():
+            doc = conn.execute(
+                "SELECT document_id, file_name, file_path FROM documents WHERE document_id = %s",
+                (document_id,),
+            ).fetchone()
+            if not doc:
+                raise HTTPException(status_code=404, detail="Document not found")
+
+            _, file_name, file_path = doc
+            conn.execute(
+                """DELETE FROM message_sources
+                   WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE document_id = %s)""",
+                (document_id,),
+            )
+            deleted_chunks = conn.execute(
+                "DELETE FROM chunks WHERE document_id = %s",
+                (document_id,),
+            ).rowcount
+            conn.execute(
+                "DELETE FROM documents WHERE document_id = %s",
+                (document_id,),
+            )
+            still_referenced = conn.execute(
+                "SELECT 1 FROM documents WHERE file_path = %s LIMIT 1",
+                (file_path,),
+            ).fetchone()
+
+    file_deleted = False
+    if not still_referenced and file_path:
+        notes_root = NOTES_DIR.resolve()
+        raw_path = Path(file_path)
+        candidate = (raw_path if raw_path.is_absolute() else ROOT_DIR / raw_path).resolve()
+        try:
+            candidate.relative_to(notes_root)
+        except ValueError:
+            candidate = None
+        if candidate is not None and candidate.is_file():
+            candidate.unlink(missing_ok=True)
+            file_deleted = True
+
+    return {
+        "deleted": True,
+        "document_id": document_id,
+        "file_name": file_name,
+        "deleted_chunks": deleted_chunks,
+        "file_deleted": file_deleted,
+    }
+
+
 @app.post("/api/documents/upload")
 async def upload_document(request: Request):
     """Save an uploaded PDF/PPTX file to notes/, skip duplicates, and stream ingest.py progress via SSE."""
@@ -338,18 +391,21 @@ def chat_stream_endpoint(req: RouteRequest):
                 answer = "".join(parts).strip()
 
             refused = is_refusal(answer)
+            if refused:
+                chunks = []
+                sources = []
             sid, reply_id = save_exchange(
                 conn,
                 question=req.message,
                 answer=answer,
-                chunks=[] if refused else chunks,
+                chunks=chunks,
                 session_id=req.session_id,
             )
             yield emit(
                 {
                     "type": "done",
                     "intent": intent,
-                    "sources": [] if refused else sources,
+                    "sources": sources,
                     "session_id": sid,
                     "message_id": reply_id,
                     "refused": refused,
@@ -386,6 +442,47 @@ def get_sessions():
         }
         for r in rows
     ]
+
+
+@app.delete("/api/sessions/{session_id}")
+def delete_session(session_id: int):
+    """Transactionally delete a chat session and its dependent messages and citations."""
+    with connect() as conn:
+        with conn.transaction():
+            exists = conn.execute(
+                "SELECT session_id FROM chat_sessions WHERE session_id = %s",
+                (session_id,),
+            ).fetchone()
+            if not exists:
+                raise HTTPException(status_code=404, detail="Session not found")
+
+            message_ids = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT message_id FROM messages WHERE session_id = %s",
+                    (session_id,),
+                ).fetchall()
+            ]
+            if message_ids:
+                conn.execute(
+                    "DELETE FROM message_sources WHERE message_id = ANY(%s)",
+                    (message_ids,),
+                )
+            conn.execute(
+                "DELETE FROM messages WHERE session_id = %s",
+                (session_id,),
+            )
+            conn.execute(
+                "DELETE FROM chat_sessions WHERE session_id = %s",
+                (session_id,),
+            )
+
+    return {
+        "deleted": True,
+        "session_id": session_id,
+        "deleted_messages": len(message_ids),
+        "message_ids": message_ids,
+    }
 
 
 @app.get("/api/sessions/{session_id}/messages")
@@ -430,7 +527,15 @@ def get_session_messages(session_id: int):
                         for sr in srows
                     ]
                 if refused:
-                    msg_intent = "question"
+                    sources = []
+                    quiz_meta = None
+                    msg_intent = (
+                        "quiz"
+                        if content.strip().lower().startswith("i don't have enough relevant notes about ")
+                        or content.strip().lower().startswith("i don’t have enough relevant notes about ")
+                        or "to create a quiz" in content.strip().lower()
+                        else "question"
+                    )
                 elif sources:
                     msg_intent = "question"
                 else:
@@ -452,9 +557,6 @@ def get_session_messages(session_id: int):
                                 "title": qrow[1],
                                 "question_count": qrow[2],
                             }
-                    elif content.startswith("I don't have enough relevant notes about "):
-                        msg_intent = "quiz"
-                        refused = True
                     else:
                         msg_intent = "chat"
             result.append(

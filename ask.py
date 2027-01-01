@@ -41,11 +41,38 @@ STOP_WORDS = {
 }
 
 
+_REFUSAL_PATTERNS = (
+    re.compile(
+        r"\b(?:don['’]?t|do\s+not)\s+have\s+(?:any\s+|enough\s+)?(?:relevant\s+)?(?:information|info|details|notes)\s+about\b.{0,160}?\bin\s+(?:your|the)\s+(?:provided\s+)?notes\b",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    re.compile(
+        r"\b(?:don['’]?t|do\s+not)\s+have\s+enough\s+relevant\s+notes\s+about\b.{0,160}?\bto\s+create\s+a\s+quiz\b",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    re.compile(
+        r"\b(?:your|the)\s+(?:provided\s+)?notes\s+(?:don['’]?t|do\s+not)\s+contain\s+(?:any\s+|enough\s+)?(?:information|info|details)\b",
+        re.IGNORECASE | re.DOTALL,
+    ),
+    re.compile(
+        r"\bbased\s+on\s+(?:the\s+|your\s+)?(?:provided\s+)?notes(?:\s+provided)?\b.{0,80}?\b(?:don['’]?t|do\s+not)\s+have\s+(?:any\s+|enough\s+)?(?:relevant\s+)?(?:information|info|details)\b",
+        re.IGNORECASE | re.DOTALL,
+    ),
+)
+
+
 def is_refusal(answer: str) -> bool:
     """Return True when the assistant refused because the notes lack the answer."""
-    normalized = answer.strip().rstrip(".").lower()
-    target = REFUSAL_TEXT.rstrip(".").lower()
-    return normalized == target
+    if not answer:
+        return False
+    text = answer.strip()
+    normalized = text.rstrip(".!").lower()
+    target = REFUSAL_TEXT.rstrip(".!").lower()
+    if normalized == target:
+        return True
+    if len(text) > 400:
+        return False
+    return any(pattern.search(text) for pattern in _REFUSAL_PATTERNS)
 
 
 def extract_keywords(text: str) -> list[str]:

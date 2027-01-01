@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat } from "../lib/api";
 import { renderMarkdown } from "../lib/markdown";
-import { saveMessageMeta } from "../lib/metaCache";
+import { isRefusalText, saveMessageMeta } from "../lib/metaCache";
 import { IconQuiz, IconSend, IconSparkle } from "./Icons";
 import { ErrorBanner, LoadingState } from "./Feedback";
 
@@ -71,6 +71,7 @@ function MessageBubble({ message, onOpenQuiz }) {
     message.classification?.confidence != null
       ? ` ${Math.round(message.classification.confidence * 100)}%`
       : "";
+  const isRefused = Boolean(message.refused || isRefusalText(message.content));
 
   return (
     <div className={`msg assistant ${message.error ? "is-error" : ""}`}>
@@ -84,7 +85,7 @@ function MessageBubble({ message, onOpenQuiz }) {
         {message.search_mode && (
           <span className="meta-pill">{message.search_mode} search</span>
         )}
-        {message.refused && (
+        {isRefused && (
           <span className="badge refused">out of scope</span>
         )}
         {message.streaming && !message.content && (
@@ -105,7 +106,7 @@ function MessageBubble({ message, onOpenQuiz }) {
         <p className="muted">Searching your notes and composing answer...</p>
       ) : null}
 
-      {!message.refused && message.quiz && (
+      {!isRefused && message.quiz && (
         <div className="quiz-jump-wrap">
           <button
             type="button"
@@ -120,7 +121,7 @@ function MessageBubble({ message, onOpenQuiz }) {
         </div>
       )}
 
-      {!message.refused && !message.quiz && (
+      {!isRefused && !message.quiz && (
         <SourcesPanel sources={message.sources} />
       )}
     </div>
@@ -215,14 +216,23 @@ export default function ChatTab({
               sources: [],
             }));
           } else if (payload.type === "token") {
-            patchAssistant((curr) => ({
-              content: (curr.content || "") + (payload.text || ""),
-            }));
+            patchAssistant((curr) => {
+              const nextContent = (curr.content || "") + (payload.text || "");
+              const refused = Boolean(curr.refused || isRefusalText(nextContent));
+              return {
+                content: nextContent,
+                refused,
+                sources: refused ? [] : curr.sources,
+                quiz: refused ? null : curr.quiz,
+              };
+            });
           } else if (payload.type === "error") {
             const detail = payload.detail || "Something went wrong.";
             setChatError(detail);
             patchAssistant(() => ({
               content: `Error: ${detail}`,
+              sources: [],
+              quiz: null,
               streaming: false,
               error: true,
             }));
@@ -230,30 +240,34 @@ export default function ChatTab({
             if (payload.session_id) {
               onSessionChange(payload.session_id);
             }
-            const refused = Boolean(payload.refused);
-            const finalQuiz = payload.quiz || null;
-            const finalIntent = payload.intent || capturedMeta.intent;
-            const finalSources = refused ? [] : payload.sources || [];
+            patchAssistant((curr) => {
+              const refused = Boolean(
+                payload.refused || curr.refused || isRefusalText(curr.content)
+              );
+              const finalQuiz = refused ? null : payload.quiz || null;
+              const finalIntent = payload.intent || capturedMeta.intent;
+              const finalSources = refused ? [] : payload.sources || [];
 
-            if (payload.message_id != null) {
-              saveMessageMeta(payload.message_id, {
+              if (payload.message_id != null) {
+                saveMessageMeta(payload.message_id, {
+                  intent: finalIntent,
+                  classification: capturedMeta.classification,
+                  search_mode: capturedMeta.search_mode,
+                  refused,
+                  quiz: finalQuiz,
+                });
+              }
+
+              return {
+                id: payload.message_id ?? assistantId,
+                message_id: payload.message_id,
                 intent: finalIntent,
-                classification: capturedMeta.classification,
-                search_mode: capturedMeta.search_mode,
                 refused,
                 quiz: finalQuiz,
-              });
-            }
-
-            patchAssistant(() => ({
-              id: payload.message_id ?? assistantId,
-              message_id: payload.message_id,
-              intent: finalIntent,
-              refused,
-              quiz: finalQuiz,
-              sources: finalSources,
-              streaming: false,
-            }));
+                sources: finalSources,
+                streaming: false,
+              };
+            });
             onRefreshSidebar();
           }
         }
