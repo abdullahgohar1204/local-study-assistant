@@ -100,11 +100,12 @@ code {
 .sidebar {
   background: linear-gradient(180deg, rgba(12, 18, 32, 0.96), rgba(9, 14, 26, 0.98));
   border-right: 1px solid var(--border);
-  padding: 18px 15px;
+  padding: 16px 15px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  overflow-y: auto;
+  gap: 14px;
+  height: 100vh;
+  overflow: hidden;
   backdrop-filter: blur(12px);
 }
 
@@ -187,18 +188,20 @@ code {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex-shrink: 0;
-}
-
-.sessions-section {
   min-height: 0;
   flex-shrink: 0;
 }
 
+.sessions-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-shrink: 1;
+}
+
 .sidebar-footer {
-  margin-top: auto;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
+  min-height: 0;
   flex-shrink: 0;
 }
 
@@ -252,7 +255,8 @@ code {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 180px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -415,6 +419,7 @@ code {
   gap: 6px;
   max-height: 175px;
   overflow-y: auto;
+  flex-shrink: 0;
   padding-right: 4px;
 }
 
@@ -1603,8 +1608,13 @@ tbody tr:hover {
     overflow: auto;
   }
   .sidebar {
+    height: auto;
+    overflow: visible;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+  .session-list {
+    max-height: 220px;
   }
   .main {
     height: auto;
