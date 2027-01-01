@@ -5,37 +5,160 @@ PostgreSQL, grades student attempts atomically into attempts and attempt_answers
 and queries weak-topic analytics from the v_topic_performance view.
 """
 
+import difflib
 import json
 import re
 
 from ollama import chat
 
-from ask import CHAT_MODEL, retrieve_chunks
+from ask import CHAT_MODEL, extract_keywords, retrieve_chunks
 from db import connect
 
 OPTION_KEYS = ("A", "B", "C", "D")
+ACRONYMS = {
+    "adbms", "ai", "api", "bfs", "bga", "bcnf", "csp", "db", "dfn", "dfs", "dip",
+    "er", "fk", "fpga", "fts", "gin", "hnsw", "ic", "ics", "lga", "lqfp", "mcq",
+    "msop", "pcb", "pga", "pk", "pmic", "qfn", "qfp", "rag", "rrf", "sip", "smd",
+    "smt", "soic", "sop", "sql", "ssop", "tht", "tqfp", "tssop", "wlcsp", "zip",
+    "3nf", "2nf", "1nf",
+}
+RELEVANT_VECTOR_DISTANCE = 0.62
+
+
+def _format_topic_label(text: str) -> str:
+    words = [
+        w.upper() if w.lower() in ACRONYMS else w.capitalize()
+        for w in text[:60].split()
+    ]
+    return " ".join(words) or "General Review"
 
 
 def _extract_topic_label(prompt: str) -> str:
-    """Extract a concise topic title from natural language quiz requests."""
+    """Extract only the topic from natural language quiz requests."""
+    cleaned = prompt.strip()
+    # Strip trailing punctuation and filler like "from my notes", "please"
     cleaned = re.sub(
-        r"^(please\s+)?(can you\s+)?(give me|generate|create|make|ask me|build|start|i want|quiz me on|test me on|test my knowledge of)\s+",
-        "",
-        prompt.strip(),
-        flags=re.IGNORECASE,
-    )
-    cleaned = re.sub(
-        r"^(\d+\s+)?(mcqs?|multiple[- ]choice questions?|practice questions?|questions?|a\s+(short\s+|quick\s+|practice\s+)?quiz|quiz)\s+(on|about|for|from|covering)\s+",
+        r"\s+(from|using|based on)\s+(my|the)\s+(notes|slides|pdf|pdfs|documents|lectures)\b.*$",
         "",
         cleaned,
         flags=re.IGNORECASE,
     )
+    cleaned = re.sub(r"\s+(please|pls|now|thanks|thank you)[?.!]*$", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"[?.!]+$", "", cleaned).strip()
+
+    # If the prompt explicitly names a quiz/mcq/test followed by a preposition, take what follows
+    m = re.search(
+        r"\b(?:mcqs?|multiple[- ]choice questions?|practice questions?|questions?|quiz(?:zes)?|test(?:\s+my\s+knowledge)?)\s+(?:me\s+)?(?:on|about|for|from|covering|of)\s+(.+)$",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    if m:
+        cleaned = m.group(1).strip()
+    else:
+        # Fallback: strip common leading command/conversational prefixes
+        cleaned = re.sub(
+            r"^(?:(?:now|ok|okay|hey|hi|well|so|please|pls|can you|could you|would you|let's|lets|i want(?:\s+you\s+to)?)\s+)*"
+            r"(?:give me|generate|create|make|ask me|build|start|prepare|write|quiz me on|test me on|test my knowledge of)\s+",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r"^(?:\d+\s+)?(?:a\s+|an\s+)?(?:short\s+|quick\s+|practice\s+)?(?:mcqs?|quiz|questions?)\s+(?:on|about|for|from|covering|of)\s+",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+
+    # Remove possessive 's (e.g. IC's -> IC) and trailing punctuation
+    cleaned = re.sub(r"['’]s\b", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"[?.!,]+$", "", cleaned).strip()
     if not cleaned:
         return "General Review"
-    acronyms = {"adbms", "ai", "api", "bfs", "bcnf", "db", "dfs", "er", "fk", "fts", "gin", "hnsw", "mcq", "pk", "rag", "rrf", "sql", "3nf", "2nf", "1nf"}
-    words = [w.upper() if w.lower() in acronyms else w.capitalize() for w in cleaned[:60].split()]
-    return " ".join(words)
+    return _format_topic_label(cleaned)
+
+
+def _load_corpus_vocab(conn, course_id: int | None = None) -> set[str]:
+    """Collect lowercase words present in ingested documents and chunk text for typo matching."""
+    course_filter = "WHERE d.course_id = %s" if course_id is not None else ""
+    params = (course_id,) if course_id is not None else ()
+    rows = conn.execute(
+        f"""SELECT d.file_name, c.content
+            FROM chunks c
+            JOIN documents d USING (document_id)
+            {course_filter}""",
+        params,
+    ).fetchall()
+    vocab: set[str] = set()
+    for file_name, content in rows:
+        for tok in re.findall(r"[A-Za-z0-9]+", f"{file_name} {content}"):
+            if len(tok) >= 2:
+                vocab.add(tok.lower())
+    return vocab
+
+
+def _correct_topic_typos(topic_label: str, vocab: set[str]) -> str:
+    """Fix small typos in topic terms against words that actually appear in the notes."""
+    if not vocab:
+        return topic_label
+    corrected_words: list[str] = []
+    vocab_list = list(vocab)
+    for word in topic_label.split():
+        low = re.sub(r"[^a-z0-9]", "", word.lower())
+        if len(low) >= 4 and low not in vocab:
+            matches = difflib.get_close_matches(low, vocab_list, n=1, cutoff=0.75)
+            if matches:
+                corrected_words.append(matches[0])
+                continue
+        corrected_words.append(word)
+    return _format_topic_label(" ".join(corrected_words))
+
+
+def _filter_relevant_chunks(chunks: list[dict], topic_keywords: list[str]) -> list[dict]:
+    """Keep only chunks that genuinely match the quiz topic (keyword hit or tight vector match)."""
+    if not chunks:
+        return []
+
+    scored_kw: list[tuple[dict, int, bool]] = []
+    vector_matched: list[dict] = []
+    needed_all = len(topic_keywords)
+
+    for c in chunks:
+        fts_matches = int(c.get("fts_matches") or 0)
+        dist = c.get("distance")
+        haystack = f"{c['file_name']} {c['content']}".lower()
+        exact_kw_hits = sum(
+            1 for kw in topic_keywords if re.search(rf"\b{re.escape(kw)}\b", haystack)
+        )
+        matched_terms = max(fts_matches, exact_kw_hits)
+        if matched_terms > 0:
+            is_strong = (needed_all > 0 and matched_terms >= needed_all) or matched_terms >= 2
+            scored_kw.append((c, matched_terms, is_strong))
+        elif dist is not None and dist <= RELEVANT_VECTOR_DISTANCE:
+            vector_matched.append(c)
+
+    if scored_kw:
+        strong_docs = {c["file_name"] for c, _, is_strong in scored_kw if is_strong}
+        kept: list[dict] = []
+        for c, matched_terms, is_strong in scored_kw:
+            dist = c.get("distance")
+            if is_strong:
+                kept.append(c)
+            elif strong_docs:
+                # If a document matched all/multiple topic terms, skip stray single-word hits from unrelated docs
+                if c["file_name"] in strong_docs and (dist is None or dist <= 0.72):
+                    kept.append(c)
+                elif dist is not None and dist <= RELEVANT_VECTOR_DISTANCE:
+                    kept.append(c)
+            elif dist is None or dist <= 0.72:
+                kept.append(c)
+
+        for c in vector_matched:
+            if not strong_docs or c["file_name"] in strong_docs:
+                kept.append(c)
+        return kept
+
+    return vector_matched
 
 
 def _get_default_course_and_user(conn) -> tuple[int, int]:
@@ -119,22 +242,29 @@ def generate_quiz(
 ) -> dict:
     """Generate a grounded quiz from PostgreSQL chunks and persist it atomically."""
     num_questions = max(1, min(int(num_questions), 10))
-    topic_label = _extract_topic_label(topic)
-    quiz_title = title or f"{topic_label} Quiz"
+    raw_topic_label = _extract_topic_label(topic)
 
     with connect() as conn:
         if course_id is None:
             course_id, _ = _get_default_course_and_user(conn)
 
-        chunks = retrieve_chunks(
+        vocab = _load_corpus_vocab(conn, course_id=course_id)
+        topic_label = _correct_topic_typos(raw_topic_label, vocab)
+        quiz_title = title or f"{topic_label} Quiz"
+        topic_keywords = extract_keywords(topic_label)
+
+        candidate_chunks = retrieve_chunks(
             conn,
             topic_label,
-            limit=max(5, min(num_questions * 2, 8)),
+            limit=10,
             mode="hybrid",
             course_id=course_id,
         )
+        chunks = _filter_relevant_chunks(candidate_chunks, topic_keywords)[: max(5, min(num_questions * 2, 8))]
         if not chunks:
-            raise ValueError("No lecture chunks found in the database to generate a quiz from.")
+            raise ValueError(
+                f"I don't have enough relevant notes about '{raw_topic_label}' to create a quiz."
+            )
 
         numbered_notes = "\n\n".join(
             f"[Chunk {i}] ({c['file_name']}, slide/page {c['page_number']})\n{c['content']}"

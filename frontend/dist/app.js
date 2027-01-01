@@ -194,9 +194,10 @@ async function openSession(sessionId) {
   container.innerHTML = "";
   msgs.forEach((m) => {
     appendMessage(m.sender, m.content, {
-      sources: m.sources,
+      sources: m.refused ? [] : m.sources,
       intent: m.intent || (m.sender === "assistant" && m.sources.length ? "question" : m.sender === "assistant" ? "chat" : undefined),
       quiz: m.quiz || null,
+      refused: Boolean(m.refused),
     });
   });
   loadHealthAndSidebar();
@@ -298,10 +299,12 @@ async function handleChatSubmit(event) {
           if (payload.session_id) state.sessionId = payload.session_id;
           if (payload.refused) {
             metaEl.insertAdjacentHTML("beforeend", `<span class="badge refused">out of scope</span>`);
-          }
-          if (payload.quiz) {
+            extraEl.innerHTML = "";
+          } else if (payload.quiz) {
             extraEl.innerHTML = renderQuizButtonHtml(payload.quiz);
             wireQuizButtons(extraEl);
+          } else {
+            extraEl.innerHTML = renderSourcesHtml(payload.sources);
           }
           loadHealthAndSidebar();
         }

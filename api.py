@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ask import REFUSAL_TEXT, retrieve_chunks, save_exchange, stream_rag_answer
+from ask import REFUSAL_TEXT, is_refusal, retrieve_chunks, save_exchange, stream_rag_answer
 from db import connect
 from ingest import ingest_file_events, is_document_stored
 from quiz import (
@@ -258,6 +258,29 @@ def chat_stream_endpoint(req: RouteRequest):
                         "sources": [],
                         "session_id": sid,
                         "message_id": reply_id,
+                        "refused": False,
+                    }
+                )
+            except ValueError as exc:
+                msg = str(exc)
+                with connect() as conn:
+                    sid, reply_id = save_exchange(
+                        conn,
+                        question=req.message,
+                        answer=msg,
+                        chunks=[],
+                        session_id=req.session_id,
+                    )
+                yield emit({"type": "token", "text": msg})
+                yield emit(
+                    {
+                        "type": "done",
+                        "intent": intent,
+                        "quiz": None,
+                        "sources": [],
+                        "session_id": sid,
+                        "message_id": reply_id,
+                        "refused": True,
                     }
                 )
             except Exception as exc:
@@ -301,7 +324,7 @@ def chat_stream_endpoint(req: RouteRequest):
                     "intent": intent,
                     "classification": classification,
                     "search_mode": req.search_mode,
-                    "sources": sources,
+                    "sources": [],
                 }
             )
             if not chunks:
@@ -314,21 +337,22 @@ def chat_stream_endpoint(req: RouteRequest):
                     yield emit({"type": "token", "text": tok})
                 answer = "".join(parts).strip()
 
+            refused = is_refusal(answer)
             sid, reply_id = save_exchange(
                 conn,
                 question=req.message,
                 answer=answer,
-                chunks=chunks,
+                chunks=[] if refused else chunks,
                 session_id=req.session_id,
             )
             yield emit(
                 {
                     "type": "done",
                     "intent": intent,
-                    "sources": sources,
+                    "sources": [] if refused else sources,
                     "session_id": sid,
                     "message_id": reply_id,
-                    "refused": answer.strip() == REFUSAL_TEXT,
+                    "refused": refused,
                 }
             )
 
@@ -383,26 +407,31 @@ def get_session_messages(session_id: int):
             sources = []
             quiz_meta = None
             msg_intent = None
+            refused = False
             if sender == "assistant":
-                srows = conn.execute(
-                    """SELECT ch.chunk_id, d.file_name, ch.page_number, LEFT(ch.content, 240)
-                       FROM message_sources ms
-                       JOIN chunks ch ON ch.chunk_id = ms.chunk_id
-                       JOIN documents d ON d.document_id = ch.document_id
-                       WHERE ms.message_id = %s
-                       ORDER BY d.file_name, ch.page_number""",
-                    (mid,),
-                ).fetchall()
-                sources = [
-                    {
-                        "chunk_id": sr[0],
-                        "file_name": sr[1],
-                        "page_number": sr[2],
-                        "snippet": sr[3],
-                    }
-                    for sr in srows
-                ]
-                if sources:
+                refused = is_refusal(content)
+                if not refused:
+                    srows = conn.execute(
+                        """SELECT ch.chunk_id, d.file_name, ch.page_number, LEFT(ch.content, 240)
+                           FROM message_sources ms
+                           JOIN chunks ch ON ch.chunk_id = ms.chunk_id
+                           JOIN documents d ON d.document_id = ch.document_id
+                           WHERE ms.message_id = %s
+                           ORDER BY d.file_name, ch.page_number""",
+                        (mid,),
+                    ).fetchall()
+                    sources = [
+                        {
+                            "chunk_id": sr[0],
+                            "file_name": sr[1],
+                            "page_number": sr[2],
+                            "snippet": sr[3],
+                        }
+                        for sr in srows
+                    ]
+                if refused:
+                    msg_intent = "question"
+                elif sources:
                     msg_intent = "question"
                 else:
                     match = QUIZ_MSG_RE.search(content)
@@ -423,6 +452,9 @@ def get_session_messages(session_id: int):
                                 "title": qrow[1],
                                 "question_count": qrow[2],
                             }
+                    elif content.startswith("I don't have enough relevant notes about "):
+                        msg_intent = "quiz"
+                        refused = True
                     else:
                         msg_intent = "chat"
             result.append(
@@ -434,6 +466,7 @@ def get_session_messages(session_id: int):
                     "sources": sources,
                     "intent": msg_intent,
                     "quiz": quiz_meta,
+                    "refused": refused,
                 }
             )
     return result

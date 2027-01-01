@@ -99,7 +99,29 @@ def route_message(
     intent = override_intent if override_intent in ("chat", "question", "quiz") else classification["intent"]
 
     if intent == "quiz":
-        quiz = generate_quiz(topic=message, num_questions=num_questions)
+        try:
+            quiz = generate_quiz(topic=message, num_questions=num_questions)
+        except ValueError as exc:
+            answer = str(exc)
+            with connect() as conn:
+                sid, reply_id = save_exchange(
+                    conn,
+                    question=message,
+                    answer=answer,
+                    chunks=[],
+                    session_id=session_id,
+                )
+            return {
+                "intent": intent,
+                "classification": classification,
+                "answer": answer,
+                "sources": [],
+                "quiz": None,
+                "session_id": sid,
+                "message_id": reply_id,
+                "search_mode": "hybrid",
+                "refused": True,
+            }
         answer = f"Generated a {quiz['question_count']}-question quiz: {quiz['title']} (Quiz #{quiz['quiz_id']})."
         with connect() as conn:
             sid, reply_id = save_exchange(
